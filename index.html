@@ -43,7 +43,7 @@
 <p id="out-summary" role="status"></p>
 <div class="table-wrap"><table aria-label="청년 연령대별 이동"><thead><tr><th scope="col">만 나이</th><th scope="col">전입</th><th scope="col">전출</th><th scope="col">순이동</th><th scope="col" id="pop-title">제주 인구</th><th scope="col">도외 전출률</th><th scope="col">순위</th></tr></thead><tbody id="youth-rows"></tbody></table></div>
 <p class="note sub">도외 전출률(%) = 기간 중 타 시도 전출 누계 ÷ 같은 연령·성별의 제주 월말 주민등록인구 평균 × 100. 인구는 표시할 때만 반올림합니다. 반복 전출이 포함될 수 있어 같은 길이의 기간끼리 비교하세요.</p>
-<p class="note sub">인구 출처 · <a href="https://jumin.mois.go.kr/" target="_blank" rel="noopener">행정안전부 연령별 인구현황</a> (등록구분 전체, 외국인 제외) · 2024.01~2026.11 수록 · 대시보드 자체 산출</p>
+<p class="note sub">인구 출처 · <a href="https://jumin.mois.go.kr/" target="_blank" rel="noopener">행정안전부 연령별 인구현황</a> (등록구분 전체, 외국인 제외) · <a href="https://kosis.kr/statHtml/statHtml.do?orgId=101&amp;tblId=DT_1B04006" target="_blank" rel="noopener">KOSIS 1세별 주민등록인구</a> · <span id="population-status">기본 자료 2024.01~2026.11</span> · 대시보드 자체 산출</p>
 <p class="note sub" id="youth-note"></p>
 </section>
 <section class="panel" id="comparison-panel" hidden>
@@ -193,6 +193,7 @@ $('query').onsubmit=async e=>{
       if(!jobs.has(month))jobs.set(month,[]);
       jobs.get(month).push({period,index});
     }));
+    const populationRequest=loadPopulation(signal);
     let completed=0;
     for(const [month,targets] of jobs) {
       $('status').textContent=`기간 조회 ${completed}/${jobs.size} · ${monthLabel(month)} 조회 중…`;
@@ -202,7 +203,9 @@ $('query').onsubmit=async e=>{
       targets.forEach(({period,index})=>period.slots[index]=slot);completed++;
     }
     if(signal.aborted)throw new DOMException('조회 중단','AbortError');
-    result={...plan,periods,current:periods[0].slots};
+    const population=await populationRequest;
+    if(signal.aborted)throw new DOMException('조회 중단','AbortError');
+    result={...plan,periods,current:periods[0].slots,population};
     render();
   } catch(err) {
     $('status').textContent=err.name==='AbortError'?'조회를 중단했습니다. 이전 조회 결과는 유지됩니다.':err.message;
@@ -318,6 +321,27 @@ const jejuPopulation={
   202610:[22445,14744,20866,18336,19079,13422,19320,18346],
   202611:[22388,14728,20810,18357,18984,13403,19277,18401],
 };
+// Pages builds may not run on bot pushes. Read validated public aggregates directly.
+async function loadPopulation(signal){
+  const local=new AbortController();
+  const abort=()=>local.abort();
+  const timer=setTimeout(abort,6500);
+  signal.addEventListener('abort',abort,{once:true});
+  try {
+    const response=await fetch('https://raw.githubusercontent.com/jjw-0812/jeju-migration-dashboard/main/population.json',
+      {signal:local.signal,cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!response.ok)throw Error();
+    const data=await response.json(),keys=Object.keys(data).sort();
+    if(!keys.length||keys[0]!=='202401'||!keys.every(key=>/^20[0-9]{2}(0[1-9]|1[0-2])$/.test(key)
+        && Array.isArray(data[key])&&data[key].length===8
+        &&data[key].every(n=>Number.isSafeInteger(n)&&n>0&&n<200000)))throw Error();
+    return data;
+  } catch(_){return {};}
+  finally {clearTimeout(timer);signal.removeEventListener('abort',abort);}
+}
+function populationFor(view){
+  return view.demo?{}:{...jejuPopulation,...view.population};
+}
 function ratesFor(reports,months,sex,population=jejuPopulation){
   const rows=reports.map((r,i)=>{
     const values=months.map(m=>{
@@ -350,7 +374,12 @@ function renderYouth(period,age,sex) {
     : '연령대를 누르면 요약과 월별·지역별 결과도 바뀝니다. 자료가 누락된 누계는 —로 표시합니다.';
   const focusKey=body.contains(document.activeElement)?document.activeElement.dataset.age:null;
   body.replaceChildren();
-  const reports=ratesFor(youthReport(result.current,sex),result.months,sex,result.demo?{}:jejuPopulation);
+  const population=populationFor(result);
+  const latest=Object.keys(population).sort().pop();
+  const source=result.months.every(m=>result.population?.[m])?'KOSIS 연동 자료':
+    result.months.some(m=>result.population?.[m])?'KOSIS 및 기본 자료':'행정안전부 기본 자료';
+  $('population-status').textContent=result.demo?'예시 데이터':source+' · 인구 수록 2024.01~'+latest.slice(0,4)+'.'+latest.slice(4);
+  const reports=ratesFor(youthReport(result.current,sex),result.months,sex,population);
   const top=reports.filter(r=>r.rank===1);
   $('pop-title').textContent=result.limit===1?'월말 인구':'평균 인구';
   $('out-summary').textContent=result.demo?'예시에서는 실제 인구를 사용하지 않아 전출률을 표시하지 않습니다.':
@@ -423,7 +452,7 @@ $('csv').onclick=()=>{
     lines.push([],['집계기간','청년 연령대','성별','전입','전출','순이동','월말 인구 평균(명)','도외 전출률(%)','전출률 순위']);
     for(const p of result.periods){
       const range=p.months[0]+'~'+p.months[p.months.length-1];
-      for(const r of ratesFor(youthReport(p.slots,$('sex').value),p.months,$('sex').value))lines.push([range,r.label,sex,r.a,r.b,r.net,r.pop,r.rate?.toFixed(3),r.rank]);
+      for(const r of ratesFor(youthReport(p.slots,$('sex').value),p.months,$('sex').value,populationFor(result)))lines.push([range,r.label,sex,r.a,r.b,r.net,r.pop,r.rate?.toFixed(3),r.rank]);
     }
   }
   const csv=lines.map(row=>row.map(v=>'"'+String(v ?? '').replaceAll('"','""')+'"').join(',')).join('\r\n');
