@@ -127,3 +127,21 @@ test('two/three-year periods shift each month by exactly one/two years across De
   assert.equal(M.comparisonPeriods(['202609'],2).length,2);
   assert.throws(()=>M.comparisonPeriods(['202609'],4));
 });
+
+test('four youth bands cover ages 19–39 exactly, with independent missing values',()=>{
+  const {context}=backend(),row=ageRow();
+  const item=context.parse_(response(row));
+  const bands={'19-25':154,'26-29':110,'30-34':160,'35-39':185};
+  for(const [key,n] of Object.entries(bands)){
+    assert.equal(M.read(item,key,'0'),n);
+    assert.equal(M.read(item,key,'1'),2*n);
+    assert.equal(M.read(item,key,'both'),3*n);
+  }
+  assert.equal(Object.keys(bands).reduce((n,k)=>n+M.read(item,k,'both'),0),M.read(item,'youth1939','both'));
+  delete row.male26AgeNmprCnt;
+  const partial=context.parse_(response(row));
+  assert.equal(M.read(partial,'26-29','both'),null);
+  assert.equal(M.read(partial,'26-29','1'),220);
+  assert.equal(M.read(partial,'19-25','0'),154);
+  assert.equal(M.read(metric(),'19-25','both'),null);
+});

@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'jeju-youth1939-20261106-v7';
+const BUILD_VERSION = 'jeju-youth-bands-20261222-v8';
 const API = 'https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus';
 const JEJU = '5000000000';
 const REGIONS = [
@@ -14,7 +14,7 @@ function doGet(e) {
     return output_({ok:false,error:'잘못된 콜백입니다.'}, '');
   }
   try {
-    if (p.action === 'health') return output_({ok:true,keyConfigured:!!key_(),version:BUILD_VERSION,features:['ageBands','youth1939']}, callback);
+    if (p.action === 'health') return output_({ok:true,keyConfigured:!!key_(),version:BUILD_VERSION,features:['ageBands','youth1939','youthBands']}, callback);
     const month = String(p.month || '');
     const latest = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMM');
     if (!/^20\d{2}(0[1-9]|1[0-2])$/.test(month) || month < '202401' || month >= latest) {
@@ -164,11 +164,15 @@ function parse_(response) {
     };
     const total = ['male','feml'].map((sex,i) => read(i ? ['femlNmprCnt','femaleNmprCnt','femlPpltnCnt'] : ['maleNmprCnt','malePpltnCnt']));
     const ageBands = {};
-    for (let start = 0; start <= 100; start += 10) {
-      ageBands[String(start)] = ['male','feml'].map(sex => {
-        const counts = Array.from({length:10},(_,i)=>read([sex+(start+i)+'AgeNmprCnt']));
+    function addBand(key,start,end) {
+      ageBands[key] = ['male','feml'].map(sex => {
+        const counts = Array.from({length:end-start+1},(_,i)=>read([sex+(start+i)+'AgeNmprCnt']));
         return counts.some(n=>n===null) ? null : counts.reduce((a,b)=>a+b,0);
       });
+    }
+    for (let start=0; start<=100; start+=10) addBand(String(start),start,start+9);
+    for (const [start,end] of [[19,25],[26,29],[30,34],[35,39]]) {
+      addBand(start+'-'+end,start,end);
     }
     const youth = [0,1].map(sex => {
       const counts = [ageBands['20'][sex],ageBands['30'][sex]];

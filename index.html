@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>제주 인구이동 대시보드</title>
 <link rel="preload" href="assets/fonts/NotoSansKR-ui.5ba2582865cc.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="theme.css?v=d5985c894307">
+<link rel="stylesheet" href="theme.css?v=ce9497684986">
 </head>
 <body>
 <main>
@@ -14,7 +14,7 @@
 <div class="month-control"><span class="field-label" id="start-label">시작연월</span><input id="start" type="hidden" min="2024-01"><button type="button" class="month-trigger" id="start-dial" aria-labelledby="start-label start-display" aria-haspopup="dialog" aria-controls="month-picker" aria-expanded="false"><span id="start-display"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <div class="month-control"><span class="field-label" id="end-label">종료연월</span><input id="end" type="hidden" min="2024-01"><button type="button" class="month-trigger" id="end-dial" aria-labelledby="end-label end-display" aria-haspopup="dialog" aria-controls="month-picker" aria-expanded="false"><span id="end-display"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <label>비교 <select id="compare"><option value="1">선택 기간만</option><option value="2">2개년 비교</option><option value="3">3개년 비교</option></select></label>
-<label>연령 <select id="age"><option value="all">전체 연령</option><option value="youth1939">청년(19세~39세)</option><option value="10">10대 (10~19세)</option><option value="20">20대 (20~29세)</option><option value="30">30대 (30~39세)</option><option value="40">40대 (40~49세)</option><option value="50">50대 (50~59세)</option><option value="60">60대 (60~69세)</option><option value="70">70대 (70~79세)</option><option value="80">80대 (80~89세)</option><option value="90">90대 (90~99세)</option></select></label>
+<label>연령 <select id="age"><option value="all">전체 연령</option><option value="youth1939">청년(19세~39세)</option><option value="19-25">19~25세</option><option value="26-29">26~29세</option><option value="30-34">30~34세</option><option value="35-39">35~39세</option><option value="10">10대 (10~19세)</option><option value="20">20대 (20~29세)</option><option value="30">30대 (30~39세)</option><option value="40">40대 (40~49세)</option><option value="50">50대 (50~59세)</option><option value="60">60대 (60~69세)</option><option value="70">70대 (70~79세)</option><option value="80">80대 (80~89세)</option><option value="90">90대 (90~99세)</option></select></label>
 <label>성별 <select id="sex"><option value="both">전체</option><option value="0">남성</option><option value="1">여성</option></select></label>
 <div class="query-actions"><button class="p-solid" id="load" type="submit">조회하기</button><button type="button" id="demo">예시 보기</button><button type="button" id="cancel" hidden>조회 중단</button></div>
 </form>
@@ -27,6 +27,12 @@
 <div class="card"><div class="card-title">제주 전입</div><div class="card-body"><img class="summary-icon" src="assets/icons/inbound.svg" width="80" height="80" alt="" aria-hidden="true"><div class="card-metric"><strong id="inbound">—</strong><small id="inCoverage"></small></div></div></div>
 <div class="card"><div class="card-title">제주 전출</div><div class="card-body"><img class="summary-icon" src="assets/icons/outbound.svg" width="80" height="80" alt="" aria-hidden="true"><div class="card-metric"><strong id="outbound">—</strong><small id="outCoverage"></small></div></div></div>
 <div class="card"><div class="card-title">순이동</div><div class="card-body"><img class="summary-icon" src="assets/icons/net.svg" width="80" height="80" alt="" aria-hidden="true"><div class="card-metric"><strong id="net">—</strong><small>전입 − 전출</small></div></div></div>
+</section>
+<section class="panel" id="youth-panel" hidden>
+<h2>청년 연령대별 이동</h2>
+<p class="sub" id="youth-context"></p>
+<div class="table-wrap"><table aria-label="청년 연령대별 이동"><thead><tr><th scope="col">만 나이</th><th scope="col">전입</th><th scope="col">전출</th><th scope="col">순이동</th></tr></thead><tbody id="youth-rows"></tbody></table></div>
+<p class="note sub" id="youth-note"></p>
 </section>
 <section class="panel" id="comparison-panel" hidden>
 <div class="toolbar"><h2>동일기간 연도별 비교</h2><label>비교 지표<select id="comparison-metric"><option value="net">순이동</option><option value="a">전입</option><option value="b">전출</option></select></label></div>
@@ -203,6 +209,11 @@ function demoMonth(month) {
   function metric(seed) {
     const ageBands={};for(let start=0;start<=100;start+=10)ageBands[start]=[seed+start+3,seed+start+1];
     const total=[0,1].map(sex=>Object.values(ageBands).reduce((a,p)=>a+p[sex],0));
+    // Synthetic example only. Partition the example totals without double counting.
+    for(const [decade,left,right,share] of [[20,'19-25','26-29',0.6],[30,'30-34','35-39',0.5]]) {
+      ageBands[right]=ageBands[decade].map(n=>Math.round(n*(1-share)));
+      ageBands[left]=ageBands[decade].map((n,i)=>n-ageBands[right][i]+(decade===20?Math.floor(ageBands[10][i]/10):0));
+    }
     return {state:'ok',all:total[0]+total[1],total,ageBands,youth:[0,1].map(sex=>ageBands[20][sex]+ageBands[30][sex]),youth1939:[0,1].map(sex=>ageBands[20][sex]+ageBands[30][sex]+Math.floor(ageBands[10][sex]/10))};
   }
   const n=Number(month.slice(4))+Number(month.slice(0,4))%10;
@@ -250,6 +261,37 @@ function drawChart(current,labels) {
   }
   $('period-chart').replaceChildren(svg);
 }
+const youthKeys=['19-25','26-29','30-34','35-39','youth1939'];
+function youthReport(slots,sex) {
+  return youthKeys.map(key=>({
+    key,label:key==='youth1939'?'19~39세 합계':key.replace('-','~')+'세',
+    ...M.periodReport(slots,slots.length,key,sex)
+  }));
+}
+function legacyBands(slots) {
+  const metrics=slots.flatMap(slot=>slot?.data?.rows.flatMap(r=>[r.inbound,r.outbound]) || []);
+  return metrics.some(m=>m?.state==='ok') && !metrics.some(m=>m?.ageBands?.['19-25']);
+}
+function renderYouth(period,age,sex) {
+  const body=$('youth-rows');
+  $('youth-panel').hidden=age!=='all' && !youthKeys.includes(age);
+  $('youth-context').textContent=(result.demo?'예시 · ':'')+period+' · '+$('sex').selectedOptions[0].text+' · 단위 명';
+  $('youth-note').textContent=legacyBands(result.current)
+    ? '세부 연령 조회에는 데이터 서버 업데이트가 필요합니다. 청년 합계만 제공됩니다.'
+    : '연령대를 누르면 요약과 월별·지역별 결과도 바뀝니다. 자료가 누락된 누계는 —로 표시합니다.';
+  const focusKey=body.contains(document.activeElement)?document.activeElement.dataset.age:null;
+  body.replaceChildren();
+  for(const {key,label,a,b,net} of youthReport(result.current,sex)){
+    const row=appendRow(body,['',display(a),display(b),signed(net)]);
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;button.dataset.age=key;
+    button.setAttribute('aria-pressed',String(age===key));
+    button.onclick=()=>{ $('age').value=key;render(); };
+    row.cells[0].append(button);
+    if(net)row.cells[3].className=net>0?'pos':'neg';
+    if(key===focusKey)button.focus({preventScroll:true});
+  }
+}
 function render() {
   if(!result)return;
   const age=$('age').value,sex=$('sex').value;
@@ -258,6 +300,7 @@ function render() {
   periodView=M.periodReport(result.current,result.limit,age,sex);
   currentRows=periodView.rows.slice().sort((a,b)=>(b.a ?? -1)-(a.a ?? -1));
   const period=periodLabel(result.months,result.limit);
+  renderYouth(period,age,sex);
   const comparing=result.periods.length>1;
   $('period-panel').hidden=comparing;
   ComparisonUI.render($('comparison-panel'),result.periods,age,sex);
@@ -288,6 +331,7 @@ function render() {
   if(age==='youth1939' && !result.demo && !result.current.some(slot=>slot?.data?.rows.some(row=>Array.isArray(row.inbound?.youth1939) || Array.isArray(row.outbound?.youth1939)))) {
     $('status').textContent='청년(19세~39세) 조회를 위해 데이터 연결 업데이트가 필요합니다.';
   }
+  if(age.includes('-') && legacyBands(result.current)) $('status').textContent='세부 연령 조회를 위해 데이터 서버 업데이트가 필요합니다.';
   $('csv').disabled=!!controller || !!result.demo;
 }
 $('csv').onclick=()=>{
@@ -299,6 +343,13 @@ $('csv').onclick=()=>{
     [],['연월','연령','성별','전입','전출','순이동','자료 상태'],
     ...periodView.months.map((m,i)=>[result.months[i],age,sex,m.a,m.b,m.net,m.error?'조회 오류':m.a===null || m.b===null?'자료 일부 없음':'정상'])];
   if(result.periods.length>1)lines.push(...ComparisonUI.csvRows(result.periods,$('age').value,$('sex').value,age,sex));
+  if(!$('youth-panel').hidden && !legacyBands(result.current)){
+    lines.push([],['집계기간','청년 연령대','성별','전입','전출','순이동']);
+    for(const p of result.periods){
+      const range=p.months[0]+'~'+p.months[p.months.length-1];
+      for(const r of youthReport(p.slots,$('sex').value))lines.push([range,r.label,sex,r.a,r.b,r.net]);
+    }
+  }
   const csv=lines.map(row=>row.map(v=>'"'+String(v ?? '').replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='jeju-migration-'+period+'-'+$('age').value+'-'+$('sex').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

@@ -106,3 +106,13 @@ a{color:var(--blue-dark);text-underline-offset:3px}
 [data-map-flow="a"] .map-total-value{color:#a20e23}[data-map-flow="b"] .map-total-value{color:#164982}
 .map-total-note{margin:3px 0 0;font-size:11px;color:var(--muted)}.map-legend-label{margin:10px 0 0;font-size:11px;color:var(--muted)}
 .map-legend-label+.map-ramp{margin-top:6px}
+
+#youth-panel table{min-width:0}
+#youth-panel :is(th,td){padding:11px clamp(4px,1.5vw,16px)}
+#youth-panel button{padding:5px 8px;font-size:inherit;min-height:34px;color:var(--blue-dark)}
+#youth-panel button[aria-pressed=true]{background:var(--blue-dark);color:white}
+#youth-panel tbody tr:last-child{background:#f2f7ff;font-weight:700}
+@media(max-width:480px){
+  #youth-panel table{font-size:12px}
+  #youth-panel button{padding:4px}
+}
