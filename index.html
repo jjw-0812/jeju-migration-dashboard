@@ -5,6 +5,15 @@
 <title>제주 인구이동 대시보드</title>
 <link rel="preload" href="assets/fonts/NotoSansKR-ui.5ba2582865cc.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="theme.css?v=ce9497684986">
+<style>
+#youth-panel table{min-width:550px}
+#out-summary{background:#eff5ff;color:#164482;padding:12px 16px;border-radius:10px;font-size:15px;line-height:1.6}
+#youth-rows td:nth-child(6){font-weight:700;color:#17459c}
+#youth-rows td:first-of-type{white-space:nowrap}
+#youth-rows td.rank-top{background:#eaf2ff;color:#134cbd;font-weight:800}
+#youth-panel a{color:#2454a6}
+@media(max-width:650px){#youth-panel th:first-child{position:sticky;left:0;background:#f6f9ff;z-index:1}}
+</style>
 </head>
 <body>
 <main>
@@ -31,7 +40,10 @@
 <section class="panel" id="youth-panel" hidden>
 <h2>청년 연령대별 이동</h2>
 <p class="sub" id="youth-context"></p>
-<div class="table-wrap"><table aria-label="청년 연령대별 이동"><thead><tr><th scope="col">만 나이</th><th scope="col">전입</th><th scope="col">전출</th><th scope="col">순이동</th></tr></thead><tbody id="youth-rows"></tbody></table></div>
+<p id="out-summary" role="status"></p>
+<div class="table-wrap"><table aria-label="청년 연령대별 이동"><thead><tr><th scope="col">만 나이</th><th scope="col">전입</th><th scope="col">전출</th><th scope="col">순이동</th><th scope="col" id="pop-title">제주 인구</th><th scope="col">도외 전출률</th><th scope="col">순위</th></tr></thead><tbody id="youth-rows"></tbody></table></div>
+<p class="note sub">도외 전출률(%) = 기간 중 타 시도 전출 누계 ÷ 같은 연령·성별의 제주 월말 주민등록인구 평균 × 100. 인구는 표시할 때만 반올림합니다. 반복 전출이 포함될 수 있어 같은 길이의 기간끼리 비교하세요.</p>
+<p class="note sub">인구 출처 · <a href="https://jumin.mois.go.kr/" target="_blank" rel="noopener">행정안전부 연령별 인구현황</a> (등록구분 전체, 외국인 제외) · 2024.01~2026.11 수록 · 대시보드 자체 산출</p>
 <p class="note sub" id="youth-note"></p>
 </section>
 <section class="panel" id="comparison-panel" hidden>
@@ -268,6 +280,63 @@ function youthReport(slots,sex) {
     ...M.periodReport(slots,slots.length,key,sex)
   }));
 }
+// MOIS, 제주특별자치도, 월말, 등록구분 전체. 남 4구간 후 여 4구간, youthKeys 순서.
+const jejuPopulation={
+  202401:[26138,16523,20109,19332,22484,14871,18993,19428],
+  202402:[25883,16407,20159,19248,22229,14787,18996,19288],
+  202403:[25653,16382,20231,19137,22038,14778,19044,19243],
+  202404:[25505,16318,20325,19086,21901,14756,19083,19174],
+  202405:[25430,16224,20430,19080,21776,14648,19186,19097],
+  202406:[25366,16183,20454,19056,21712,14585,19219,19065],
+  202407:[25334,16088,20483,19045,21568,14561,19242,19028],
+  202408:[25167,16036,20537,19003,21411,14458,19273,19008],
+  202409:[25075,15935,20590,18934,21312,14487,19242,18980],
+  202410:[25000,15932,20625,18806,21198,14412,19303,18851],
+  202411:[24933,15876,20650,18809,21187,14324,19368,18767],
+  202412:[24845,15752,20741,18747,21121,14302,19300,18800],
+  202501:[24770,15674,20713,18665,21063,14173,19380,18645],
+  202502:[24416,15552,20702,18536,20766,14094,19337,18558],
+  202503:[24315,15486,20734,18530,20553,14080,19340,18529],
+  202504:[24211,15405,20761,18517,20474,14043,19320,18532],
+  202505:[24144,15359,20736,18512,20357,14009,19345,18546],
+  202506:[24071,15309,20733,18492,20243,13935,19361,18555],
+  202507:[23886,15192,20735,18498,20204,13917,19437,18507],
+  202508:[23760,15137,20760,18456,20117,13835,19441,18478],
+  202509:[23668,15078,20805,18403,20081,13797,19432,18459],
+  202510:[23588,15033,20836,18309,20048,13716,19498,18346],
+  202511:[23525,14997,20845,18267,19992,13648,19577,18263],
+  202512:[23475,14956,20953,18268,19907,13627,19616,18165],
+  202601:[23349,14919,20953,18147,19829,13587,19554,18156],
+  202602:[23115,14896,20866,18182,19614,13486,19552,18131],
+  202603:[22912,14876,20921,18164,19443,13482,19531,18184],
+  202604:[22797,14925,20947,18195,19374,13494,19457,18245],
+  202605:[22662,14953,20914,18203,19248,13449,19493,18234],
+  202606:[22560,14907,20917,18229,19236,13454,19501,18236],
+  202607:[22527,14827,20970,18233,19250,13458,19473,18230],
+  202608:[22499,14773,20970,18236,19210,13468,19404,18297],
+  202609:[22496,14773,20910,18264,19123,13453,19366,18323],
+  202610:[22445,14744,20866,18336,19079,13422,19320,18346],
+  202611:[22388,14728,20810,18357,18984,13403,19277,18401],
+};
+function ratesFor(reports,months,sex,population=jejuPopulation){
+  const rows=reports.map((r,i)=>{
+    const values=months.map(m=>{
+      const counts=population[m];
+      if(!counts || counts.length!==8 || !counts.every(Number.isSafeInteger))return null;
+      const band=offset=>i===4?counts.slice(offset,offset+4).reduce((a,b)=>a+b,0):counts[offset+i];
+      return sex==='both'?band(0)+band(4):band(4*Number(sex));
+    });
+    const pop=values.length && values.every(n=>n>0)?values.reduce((a,b)=>a+b,0)/values.length:null;
+    const rate=pop && Number.isSafeInteger(r.b)?100*r.b/pop:null;
+    return {...r,pop,rate,rank:null};
+  });
+  const bands=rows.slice(0,4);
+  if(bands.every(r=>r.rate!==null)){
+    for(const r of bands)r.rank=1+bands.filter(other=>other.rate>r.rate).length;
+  }
+  return rows;
+}
+const rateText=n=>n===null?'—':n.toFixed(3)+'%';
 function legacyBands(slots) {
   const metrics=slots.flatMap(slot=>slot?.data?.rows.flatMap(r=>[r.inbound,r.outbound]) || []);
   return metrics.some(m=>m?.state==='ok') && !metrics.some(m=>m?.ageBands?.['19-25']);
@@ -275,19 +344,26 @@ function legacyBands(slots) {
 function renderYouth(period,age,sex) {
   const body=$('youth-rows');
   $('youth-panel').hidden=age!=='all' && !youthKeys.includes(age);
-  $('youth-context').textContent=(result.demo?'예시 · ':'')+period+' · '+$('sex').selectedOptions[0].text+' · 단위 명';
+  $('youth-context').textContent=(result.demo?'예시 · ':'')+period+' · '+$('sex').selectedOptions[0].text+' · 단위 명, %';
   $('youth-note').textContent=legacyBands(result.current)
     ? '세부 연령 조회에는 데이터 서버 업데이트가 필요합니다. 청년 합계만 제공됩니다.'
     : '연령대를 누르면 요약과 월별·지역별 결과도 바뀝니다. 자료가 누락된 누계는 —로 표시합니다.';
   const focusKey=body.contains(document.activeElement)?document.activeElement.dataset.age:null;
   body.replaceChildren();
-  for(const {key,label,a,b,net} of youthReport(result.current,sex)){
-    const row=appendRow(body,['',display(a),display(b),signed(net)]);
+  const reports=ratesFor(youthReport(result.current,sex),result.months,sex,result.demo?{}:jejuPopulation);
+  const top=reports.filter(r=>r.rank===1);
+  $('pop-title').textContent=result.limit===1?'월말 인구':'평균 인구';
+  $('out-summary').textContent=result.demo?'예시에서는 실제 인구를 사용하지 않아 전출률을 표시하지 않습니다.':
+    top.length?'도외 전출률 1위 · '+top.map(r=>r.label).join(', ')+'  '+rateText(top[0].rate)+'  /  청년 전체 '+rateText(reports[4].rate):
+    reports.some(r=>r.pop===null)?'조회 기간 중 인구가 없는 달이 있어 전출률을 계산할 수 없습니다.':'네 구간의 전출 자료가 모두 있어야 순위를 표시합니다.';
+  for(const {key,label,a,b,net,pop,rate,rank} of reports){
+    const row=appendRow(body,['',display(a),display(b),signed(net),pop===null?'—':display(Math.round(pop)),rateText(rate),rank?rank+'위':'—']);
     const button=document.createElement('button');
     button.type='button';button.textContent=label;button.dataset.age=key;
     button.setAttribute('aria-pressed',String(age===key));
     button.onclick=()=>{ $('age').value=key;render(); };
     row.cells[0].append(button);
+    if(rank===1)row.cells[6].className='rank-top';
     if(net)row.cells[3].className=net>0?'pos':'neg';
     if(key===focusKey)button.focus({preventScroll:true});
   }
@@ -344,10 +420,10 @@ $('csv').onclick=()=>{
     ...periodView.months.map((m,i)=>[result.months[i],age,sex,m.a,m.b,m.net,m.error?'조회 오류':m.a===null || m.b===null?'자료 일부 없음':'정상'])];
   if(result.periods.length>1)lines.push(...ComparisonUI.csvRows(result.periods,$('age').value,$('sex').value,age,sex));
   if(!$('youth-panel').hidden && !legacyBands(result.current)){
-    lines.push([],['집계기간','청년 연령대','성별','전입','전출','순이동']);
+    lines.push([],['집계기간','청년 연령대','성별','전입','전출','순이동','월말 인구 평균(명)','도외 전출률(%)','전출률 순위']);
     for(const p of result.periods){
       const range=p.months[0]+'~'+p.months[p.months.length-1];
-      for(const r of youthReport(p.slots,$('sex').value))lines.push([range,r.label,sex,r.a,r.b,r.net]);
+      for(const r of ratesFor(youthReport(p.slots,$('sex').value),p.months,$('sex').value))lines.push([range,r.label,sex,r.a,r.b,r.net,r.pop,r.rate?.toFixed(3),r.rank]);
     }
   }
   const csv=lines.map(row=>row.map(v=>'"'+String(v ?? '').replaceAll('"','""')+'"').join(',')).join('\r\n');
