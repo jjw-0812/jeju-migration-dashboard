@@ -2,6 +2,15 @@
 
 정적 HTML과 Google Apps Script로 제주와 다른 시도 간 전입·전출·순이동을 표시합니다.
 
+## 청년 도외 전출률 및 주민등록인구 자동 갱신
+
+도외 전출률은 조회 기간 전출 누계를 같은 성별·연령대 제주 월말 주민등록인구의 산술평균으로 나누어 백분율로 표시합니다. 반복 이동이 포함될 수 있습니다. 비교 기간별 값은 CSV의 청년 연령대 표에서 확인합니다.
+
+- [KOSIS 공유서비스](https://kosis.kr/openapi/) 인증키는 [저장소 Actions 비밀값](https://github.com/jjw-0812/jeju-migration-dashboard/settings/secrets/actions/new)에 `KOSIS_API_KEY`로 등록합니다. HTML, 코드, 로그에 인증키를 넣지 않습니다.
+- [주민등록인구 갱신](https://github.com/jjw-0812/jeju-migration-dashboard/actions/workflows/population.yml)은 한국시간 매일 09:17 및 15:17 실행 예정입니다. 수동 실행은 Run workflow에서 main을 선택합니다. 월간 자료의 공표 시점과 작업 대기 시간에 따라 반영 시점이 달라집니다.
+- `scripts/population.py`는 KOSIS DT_1B04006 제주도(50)의 월별 1세 단위 남녀 인구를 검산합니다. 최초 실행은 2026년 9월 행안부 기준값과 비교합니다. 검증된 `population.json`만 변경 시 커밋하며 배열은 남성 4구간 다음 여성 4구간 순서입니다.
+- 대시보드는 조회 시 GitHub 원본 JSON을 읽습니다. 통신 장애 시 HTML에 수록한 행정안전부 2024.01~2026.11 자료를 사용합니다. 인구가 누락된 기간에는 전출률을 표시하지 않습니다. 인구 갱신에 Apps Script 재배포는 필요 없습니다.
+
 ## 조회 기능
 
 기본은 시작연월·종료연월로 선택한 기간만 조회합니다. 비교 메뉴에서 2개년 또는 3개년을 선택하면 1년 전·2년 전의 같은 기간도 함께 조회합니다.
