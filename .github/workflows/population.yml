@@ -18,14 +18,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - name: KOSIS 자료 조회 및 검증
-        if: hashFiles('scripts/population.py') != ''
         env:
           KOSIS_API_KEY: ${{ secrets.KOSIS_API_KEY }}
         run: python3 scripts/population.py
       - name: 검증된 집계표만 갱신
         run: |
-          if [ ! -f population.json ]; then exit 0; fi
+          test -s population.json
           git add -- population.json
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
