@@ -22,6 +22,17 @@ h2{margin:0;font-size:20px}
 #sheet svg{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #sheet text,#sheet path{pointer-events:none}
 #sheet .data-row:hover{fill:#d4ebff}
+.insight{background:#f2f6fc;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;line-height:1.65;word-break:keep-all}
+.insight select{font-size:14px;padding:6px 9px}
+.insight .row{gap:8px;justify-content:flex-start}
+.high,.low{padding:2px 6px;border-radius:5px;font-weight:800}
+.high{color:#903600;background:#ffe0ae}.low{color:#1046a0;background:#d1e7ff}
+.measure.high i{background:#cf5909}.measure.low i{background:#195ec7}
+.measure.high,.measure.low{padding:4px 0;outline:4px solid transparent}
+#summary{font-size:14px;line-height:1.7;margin:-6px 0 14px}
+#jump{font-size:13px;padding:5px 9px}
+#sheet .flag{pointer-events:none}
+@media print{.insight .row{display:none}.insight{padding:0;margin:0;font-size:10px}}
 #viewer{min-width:0;scroll-margin-top:10px}#viewer h3{font-size:17px;margin:0 0 8px}
 #library{scroll-margin-top:14px}
 @media(max-width:850px){#figures{grid-template-columns:1fr 1fr;gap:8px}#figures button{padding:12px;font-size:13px}#figures strong{font-size:24px}.inner{display:block}#list{max-height:210px;margin-bottom:20px}.measure{grid-template-columns:66px 1fr 58px;gap:6px;font-size:13px}}
@@ -32,13 +43,19 @@ h2{margin:0;font-size:20px}
 <p>19~39세 · 14개 부문 · 161개 지표 <a href="#library">상세 통계표 바로가기 ↓</a></p></header>
 <div id="figures" role="group" aria-label="2025년 주요 조사 지표"></div>
 <section class="panel" id="overview"><div class="row"><h2 id="heading"></h2><label>비교 기준<select id="group"><option>연령별</option><option>지역별</option><option>성별</option><option>연도별</option></select></label></div>
-<div id="chart" aria-live="polite"></div><div class="row"><span class="hint" id="source"></span><button id="go">해당 통계표 보기 ↓</button></div>
+<div id="chart" aria-live="polite"></div><div id="summary" aria-live="polite"></div><div class="row"><span class="hint" id="source"></span><button id="go">해당 통계표 보기 ↓</button></div>
 <p class="hint" id="notice"></p></section>
 <section class="panel" id="library"><div class="row"><h2>상세 통계표</h2><div class="row"><select aria-label="부문" id="category"></select><input type="search" id="search" aria-label="통계표 검색" placeholder="표 제목, 표 번호, 쪽수 검색"></div></div>
 <p class="hint" id="count" role="status"></p>
 <div class="inner"><div id="list"></div><article id="viewer">
 <h3 id="title"></h3><div class="row"><div><button id="prev" aria-label="이전 검색 결과">←</button> <button id="next" aria-label="다음 검색 결과">→</button></div>
 <div><button id="zoom">확대</button> <button id="print">표 인쇄</button></div></div>
+<div class="insight"><div class="row">
+<select id="compare" aria-label="통계표 비교 집단"><option>연령별</option><option>지역별</option><option>성별</option><option>연도별</option></select>
+<select id="limit" aria-label="강조할 최소 격차"><option value="10">10%p 이상</option><option value="5">5%p 이상</option><option value="20">20%p 이상</option><option value="0">강조 끄기</option></select>
+<span class="high">▲ 최고</span><span class="low">▼ 최저</span><button id="jump" hidden>최대 격차로 이동 ↓</button></div>
+<div id="result" role="status"></div>
+<details><summary style="cursor:pointer;color:#475d78">강조 기준 보기</summary>비율만 있는 표에서 같은 열의 최고·최저 차이를 비교합니다. 연령은 19~24세, 25~29세, 30~34세, 35~39세 네 구간, 지역은 두 행정시, 성별은 남녀, 연도는 표에 있는 조사 연도입니다. 비교값이 빠진 열은 제외하며 동점은 모두 표시합니다. 강조는 공표값 차이이며 통계적 유의성을 뜻하지 않습니다.</details></div>
 <div id="sheet" tabindex="0" aria-live="polite"></div></article></div></section>
 <footer>자료 출처 · 제주특별자치도 「2025 제주 청년통계」 결과보고서 210~467쪽 · 기본사항 포함<br>행정자료 41개 지표와 조사자료 120개 지표의 기준시점은 표별로 다릅니다. 0.0은 단위 미만, –는 해당 숫자 없음입니다. 공표값은 반올림에 따라 합계와 다를 수 있습니다.</footer>
 </main><script>
@@ -56,7 +73,10 @@ function draw(){
  const m=metrics[active],i=$('group').selectedIndex,v=m[3+i];
  [...$('figures').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===active)));
  $('heading').textContent=m[0]+(i===3?'':' · 2025년');
- $('chart').innerHTML=v.map((x,j)=>'<div class="measure"><span>'+labels[i].slice(-v.length)[j]+'</span><div class="track"><i style="width:'+x+'%"></i></div><b>'+x.toFixed(1)+'%</b></div>').join('');
+ const hi=Math.max(...v),lo=Math.min(...v),names=labels[i].slice(-v.length);
+ const describe=x=>names.filter((_,k)=>v[k]===x).join('·')+' '+x.toFixed(1)+'%';
+ $('summary').innerHTML=hi===lo?'모든 값이 같습니다.':'<span class="high">▲ '+describe(hi)+'</span> <span class="low">▼ '+describe(lo)+'</span> &nbsp;최대 격차 <b>'+ (hi-lo).toFixed(1)+'%p</b>';
+ $('chart').innerHTML=v.map((x,j)=>'<div class="measure '+(hi===lo?'':x===hi?'high':x===lo?'low':'')+'"><span>'+labels[i].slice(-v.length)[j]+'</span><div class="track"><i style="width:'+x+'%"></i></div><b>'+x.toFixed(1)+'%</b></div>').join('');
  $('source').textContent='청년사회경제실태조사 · '+m[1]+'쪽 · '+m[2];
  $('notice').textContent=i===3?'2025년 조사 시기가 7월에서 9월로 변경됐습니다.'+(active===0?' 2025년부터 ‘잘 모르겠음’ 보기가 제외됐습니다.':''):'';
 }
@@ -84,6 +104,66 @@ async function unpack(base64){
  const bytes=Uint8Array.from(atob(base64),x=>x.charCodeAt(0));
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
+function highlight(cells,box,values,el){
+ const mode=$('compare').selectedIndex,limit=Number($('limit').value||10);
+ const result=$('result'),jump=$('jump');
+ if(!limit){result.textContent='표 강조가 꺼져 있습니다.';return}
+ const units=cells.filter(t=>t[4].includes('단위'));
+ if(!box||units.length!==1||norm(units[0][4])!=='(단위:%)'){
+   result.textContent='단위나 표 구성이 달라 자동 비교에서 제외했습니다.';return
+ }
+ const rows=box[6],names=new Map();
+ for(const [x,y,,,v] of cells){
+   if(x>=box[5]||y<=box[4]||y>box[3])continue;
+   const name=norm(v),r=rows.findIndex(a=>a>y-3);
+   if(r>0&&labels[mode].includes(name))names.set(name,[...(names.get(name)||[]),r]);
+ }
+ const group=labels[mode].filter(name=>mode!==3||names.has(name));
+ if(group.length<2||group.some(k=>names.get(k)?.length!==1)){
+   result.textContent='이 표에는 비교할 집단이 모두 나오지 않습니다. 다른 비교 기준을 선택하세요.';return
+ }
+ const groups=new Map();
+ for(const cell of values){
+   const name=group.find(k=>names.get(k)[0]===cell.r);
+   if(!name)continue;
+   const key=cell.lo+','+cell.hi;
+   if(!groups.has(key))groups.set(key,[]);
+   groups.get(key).push({...cell,name});
+ }
+ let best=null,count=0;
+ for(const col of groups.values()){
+   if(col.length!==group.length||new Set(col.map(c=>c.name)).size!==group.length)continue;
+   const nums=col.map(c=>c.num),high=Math.max(...nums),low=Math.min(...nums),gap=+(high-low).toFixed(1);
+   if(!best||gap>best.gap)best={gap,high,low,col};
+   if(gap<limit)continue;
+   count++;
+   for(const {t,num,lo,hi,r} of col){
+     if(num!==high&&num!==low)continue;
+     const top=rows[r-1],height=rows[r]-top,isHigh=num===high;
+     const ink=isHigh?'#903600':'#1046a0';
+     const bg=el('rect',{x:lo+0.5,y:top+0.5,width:hi-lo-1,height:height-1,fill:isHigh?'#ffe0ae':'#d1e7ff',class:'flag'});
+     t.before(bg);
+     t.setAttribute('fill',ink);t.setAttribute('font-weight','900');
+     t.setAttribute('stroke',ink);t.setAttribute('stroke-width','0.22');
+     if(+t.getAttribute('x')-lo>8){
+       const mark=el('path',{d:'M'+(lo+2)+' '+(top+height/2+(isHigh?2:-2))+'l2.4 '+(isHigh?-4:4)+'l2.4 '+(isHigh?4:-4)+'Z',fill:ink});
+       t.before(mark);
+     }
+   }
+ }
+ if(!best){result.textContent='선택한 집단의 비율이 모두 있는 열이 없습니다.';return}
+ const {gap,high,low,col}=best;
+ if(!count){result.textContent='최대 격차 '+gap.toFixed(1)+'%p · '+limit+'%p 이상인 열이 없습니다.';return}
+ const showValue=v=>col.filter(c=>c.num===v).map(c=>c.name).join('·')+' '+v.toFixed(1)+'%';
+ const target=col.find(c=>c.num===high);
+ const colNo=1+[...new Set(values.map(c=>c.lo))].filter(a=>a<target.lo).length;
+ const header=cells.filter(([x,y,,w])=>y>box[1]&&y<=box[4]&&Math.abs(x+w/2-(target.lo+target.hi)/2)<4)
+   .sort((a,b)=>a[1]-b[1]).map(t=>t[4].trim()).join(' ');
+ const subject=header&&header.length<=40?'「'+header+'」':'수치 '+colNo+'열';
+ result.textContent=count+'개 열 강조 · 최대 격차 '+gap.toFixed(1)+'%p '+subject+' · ▲ '+showValue(high)+' / ▼ '+showValue(low);
+ jump.hidden=false;
+ jump.onclick=()=>target.t.scrollIntoView({block:'center',inline:'center'});
+}
 async function show(n){
  const ix=matches.findIndex(x=>x[0]===n);if(ix<0)return;
  const [,c,title,id]=matches[ix],req=++seq;current=n;
@@ -94,6 +174,7 @@ async function show(n){
  selected.setAttribute('aria-current','true');
  const pos=selected.getBoundingClientRect().top-list.getBoundingClientRect().top;
  if(pos<0||pos+selected.offsetHeight>list.clientHeight)list.scrollTop+=pos-36;
+ $('jump').hidden=true;$('result').textContent='';
  const sheet=$('sheet');sheet.textContent='통계표 불러오는 중…';$('print').disabled=true;
  try{
    if(!cache.has(id))cache.set(id,fetch('youth/t'+id+'.json').then(r=>{if(!r.ok)throw Error();return r.json()}));
@@ -122,7 +203,9 @@ async function show(n){
    }
    path([...rules,...strokes],'#94a9c1',0.48);
    path(edges,'#58779d',0.7);
-   for(const [x,y,size,w,value] of texts.flatMap((t,i)=>split[i]||[t])){
+   const cells=texts.flatMap((t,i)=>split[i]||[t]),values=[];
+   for(const [x,y,size,w,value] of cells){
+     let data;
      const box=boxes.find(b=>y-3>=b[1]&&y-3<=b[3]);
      const head=box&&y<=box[4],label=box&&x<box[5];
      const content=value.trim();if(!content)continue;
@@ -132,20 +215,23 @@ async function show(n){
        const cols=[box[5],box[2],...strokes.filter(([a,b,c,d])=>a===c&&b<=y-3&&d>=y-3).map(s=>s[0])];
        const lo=Math.max(...cols.filter(c=>c<center)),hi=Math.min(...cols.filter(c=>c>center));
        if(hi-lo>6&&Number.isFinite(hi-lo)){
+         if(/^\d+(?:\.\d+)?$/.test(content)&&+content<=100&&lo>=box[5])data={lo,hi,num:+content,r:box[6].findIndex(a=>a>y-3)};
          width=Math.min(w,hi-lo-3);
          start=hi-width-Math.min(4,(hi-lo-width)/2);
        }
      }
      const t=el('text',{x:start,y,'font-size':size,textLength:width,lengthAdjust:'spacingAndGlyphs',fill:head||!box?'#143d70':'#13253c','font-weight':head||label?600:400});
-     t.textContent=value;svg.append(t);
+     t.textContent=value;svg.append(t);if(data)values.push({...data,t});
    }
+   highlight(cells,boxes.length===1?boxes[0]:null,values,el);
    sheet.replaceChildren(svg);sheet.scrollLeft=0;$('print').disabled=false;
  }catch(e){cache.delete(id);if(req===seq)sheet.textContent='표를 불러오지 못했습니다. 최신 브라우저에서 표 제목을 다시 눌러주세요.'}
 }
 $('prev').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)-1]?.[0]);
 $('next').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)+1]?.[0]);
 $('category').onchange=()=>{current=0;filter()};$('search').oninput=()=>{current=0;filter()};
-$('go').onclick=()=>{$('search').value='';$('category').value=-1;current=metrics[active][1];filter();$(innerWidth<=850?'viewer':'library').scrollIntoView()};
+$('compare').onchange=$('limit').onchange=()=>show(current);
+$('go').onclick=()=>{$('compare').selectedIndex=$('group').selectedIndex;$('search').value='';$('category').value=-1;current=metrics[active][1];filter();$(innerWidth<=850?'viewer':'library').scrollIntoView()};
 $('zoom').onclick=()=>{$('zoom').textContent=$('sheet').classList.toggle('large')?'축소':'확대'};
 $('print').onclick=()=>window.print();filter();
 </script></body></html>
