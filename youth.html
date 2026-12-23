@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2025 제주 청년통계</title>
+<link rel="stylesheet" href="theme.css?v=ce9497684986"><link rel="stylesheet" href="navigation.css?v=1">
+<style>
+main{max-width:1240px}#figures{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#figures button{display:grid;text-align:left;padding:18px;border-radius:15px;font-size:14px;gap:6px}
+#figures button[aria-pressed=true]{background:#eef5ff;border-color:#2862f5;color:#1246ba}
+#figures strong{font-size:30px;font-variant-numeric:tabular-nums}
+#figures small,.hint{font-size:13px;color:#52627a;font-weight:400}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{margin:0;font-size:20px}
+#chart{margin:22px 0;display:grid;gap:14px}
+.measure{display:grid;align-items:center;grid-template-columns:80px 1fr 68px;gap:10px;font-variant-numeric:tabular-nums;font-size:14px}
+.measure b{text-align:right}.track{background:#f0f4fb;border-radius:6px;overflow:hidden}.track i{display:block;height:18px;background:#3974ec;border-radius:5px}
+#search{width:min(100%,300px)}.inner{display:grid;grid-template-columns: minmax(230px,29%) minmax(0,1fr);gap:24px;margin-top:16px}
+#list{max-height:800px;overflow:auto;padding:4px}#list button{display:block;width:100%;text-align:left;border:0;font-size:14px;margin-bottom:4px;font-weight:500;word-break:keep-all}
+#list button[aria-current]{background:#eaf2ff;color:#133fad;font-weight:700}
+#sheet{overflow:auto;background:white;margin-top:10px;border:1px solid #e4eaf4}
+#sheet svg{display:block;width:100%;min-width:680px;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+#sheet.large svg{min-width:1100px}
+#viewer{min-width:0;scroll-margin-top:10px}#viewer h3{font-size:17px;margin:0 0 8px}
+#library{scroll-margin-top:14px}
+@media(max-width:850px){#figures{grid-template-columns:1fr 1fr;gap:8px}#figures button{padding:12px;font-size:13px}#figures strong{font-size:24px}.inner{display:block}#list{max-height:210px;margin-bottom:20px}.measure{grid-template-columns:66px 1fr 58px;gap:6px;font-size:13px}}
+@media print{nav,#figures,#overview,#list,#library>.row,button,footer,.hint,header{display:none!important}main,.inner,#viewer,#sheet,#sheet svg{width:100%!important;display:block;min-width:0!important;border:0;margin:0}#library{border:0;padding:0;margin:0}#sheet svg{max-height:90vh}}
+</style></head><body><main>
+<nav class="site-nav" aria-label="대시보드"><a href="./">인구이동</a><a href="youth.html" aria-current="page">제주 청년통계</a></nav>
+<header><div class="eyebrow">JEJU · YOUTH STATISTICS</div><h1>2025 제주 청년통계</h1>
+<p>19~39세 · 14개 부문 · 161개 지표 <a href="#library">상세 통계표 바로가기 ↓</a></p></header>
+<div id="figures" role="group" aria-label="2025년 주요 조사 지표"></div>
+<section class="panel" id="overview"><div class="row"><h2 id="heading"></h2><label>비교 기준<select id="group"><option>연령별</option><option>지역별</option><option>성별</option><option>연도별</option></select></label></div>
+<div id="chart" aria-live="polite"></div><div class="row"><span class="hint" id="source"></span><button id="go">해당 통계표 보기 ↓</button></div>
+<p class="hint" id="notice"></p></section>
+<section class="panel" id="library"><div class="row"><h2>상세 통계표</h2><div class="row"><select aria-label="부문" id="category"></select><input type="search" id="search" aria-label="통계표 검색" placeholder="표 제목, 표 번호, 쪽수 검색"></div></div>
+<p class="hint" id="count" role="status"></p>
+<div class="inner"><div id="list"></div><article id="viewer">
+<h3 id="title"></h3><div class="row"><div><button id="prev" aria-label="이전 검색 결과">←</button> <button id="next" aria-label="다음 검색 결과">→</button></div>
+<div><button id="zoom">확대</button> <button id="print">표 인쇄</button></div></div>
+<div id="sheet" tabindex="0" aria-live="polite"></div></article></div></section>
+<footer>자료 출처 · 제주특별자치도 「2025 제주 청년통계」 결과보고서 210~467쪽 · 기본사항 포함<br>행정자료 41개 지표와 조사자료 120개 지표의 기준시점은 표별로 다릅니다. 0.0은 단위 미만, –는 해당 숫자 없음입니다. 공표값은 반올림에 따라 합계와 다를 수 있습니다.</footer>
+</main><script>
+'use strict';
+const [cats,pages]=[["기본사항","인구","주거","가족","신혼부부","교육","건강","복지","문화·여가","삶의 질","관계 및 참여","경제","노동","희망 일자리","청년정책"],[[210,0,"표1. 성별",1],[211,0,"표2. 연령",1],[212,0,"표3. 혼인상태",1],[213,0,"표4. 맞벌이 여부",1],[214,0,"표5. 교육정도",1],[215,1,"표6. 연도별 인구규모",1],[216,1,"표7. 성별·연령대별 청년인구",1],[217,1,"표8. 읍면동별 청년인구",1],[218,1,"표8. 읍면동별 청년인구(계속)",1],[219,1,"표9. 연령대별 시도별 청년인구",1],[220,1,"표9. 연령대별 시도별 청년인구(계속)",1],[221,1,"표10. 장래인구추계",1],[222,1,"표11. 연령대별 순이동 동향(순이동자 및 순이동률)",1],[223,1,"표12. 2024년 인구이동/ (타시도⟶제주) 전입이동",1],[224,1,"표13. 2024년 인구이동/ (타시도⟶제주) 전입 전 거주지",1],[225,1,"표13. 2024년 인구이동/ (타시도⟶제주) 전입 전 거주지(계속)",1],[226,1,"표14. 2024년 인구이동/ (제주⟶타시도) 전출이동",1],[227,1,"표15. 2024년 인구이동/ (제주⟶타시도) 전출 후 거주지",1],[228,1,"표15. 2024년 인구이동/ (제주⟶타시도) 전출 후 거주지(계속)",1],[229,1,"표16. 2024년 인구이동/ 전입사유(타시도⟶제주)",2],[230,1,"표16. 2024년 인구이동/ 전출사유(제주⟶타시도)",2],[231,1,"표17. 청년 전입현황",2],[232,1,"표18. 제주도 전출사유(U턴 청년)(주된 응답)",2],[233,1,"표18. 제주도 전출사유(U턴 청년)(복수 응답)",2],[234,1,"표19. 전입기간",2],[235,1,"표20. 전입 직전 거주지",2],[236,1,"표20. 전입 직전 거주지(계속)",2],[237,1,"표21. 전입사유(주된 응답)",2],[238,1,"표21. 전입사유(복수 응답)",2],[239,2,"표22. 2024년 일반가구의 가구유형",2],[240,2,"표23. 2024년 일반가구의 거처유형",2],[241,2,"표23. 2024년 일반가구의 거처유형(계속)",2],[242,2,"표24. 2024년 1인가구의 거처유형",2],[243,2,"표24. 2024년 1인가구의 거처유형(계속)",2],[244,2,"표25. 주택유형",2],[245,2,"표26. 주택 점유형태",2],[246,2,"표27. 주거비용 부담 여부",2],[247,2,"표28. 주거비용 마련 방법",2],[248,2,"표29. 부모와의 동거 현황",3],[249,2,"표30. 주거여건 만족도",3],[250,2,"표31. 주거여건 불만족 사유(주된 응답)",3],[251,2,"표31. 주거여건 불만족 사유(복수 응답)",3],[252,2,"표32. 정주 의사",3],[253,2,"표33. 제주에 계속 거주하고 싶은 이유(주된 응답)",3],[254,2,"표33. 제주에 계속 거주하고 싶은 이유(복수 응답)",3],[255,2,"표34. 제주에 계속 거주하고 싶지 않은 이유(주된 응답)",3],[256,2,"표34. 제주에 계속 거주하고 싶지 않은 이유(복수 응답)",3],[257,2,"표35. 연도별 개인의 주택소유 현황 / 표36. (개인) 제주지역 개인의 주택소유 현황",3],[258,2,"표37. 연도별 가구의 주택소유 현황 / 표38. (가구) 가구주 성·연령별 주택소유 현황",3],[259,2,"표39. (가구) 청년가구의 세대구성별 주택 소유율",3],[260,2,"표39. (가구) 청년가구의 세대구성별 주택 소유율(계속)",3],[261,2,"표39. (가구) 청년가구의 세대구성별 주택 소유율(계속)",3],[262,2,"표40. 내 집 마련 필요성",3],[263,2,"표41. 내 집 마련 예상 시기",3],[264,2,"표42. 내 집 마련 시 고려사항(주된 응답)",3],[265,2,"표42. 내 집 마련 시 고려사항(복수 응답)",3],[266,2,"표43. 내 집 마련이 필요하지 않은 이유",4],[267,2,"표44. 희망하는 임대주택 유형",4],[268,2,"표45. 청년 주거정책 우선순위(주된 응답)",4],[269,2,"표45. 청년 주거정책 우선순위(복수 응답)",4],[270,3,"표46. 가구구성",4],[271,3,"표47. 원가족에서 독립 희망여부",4],[272,3,"표48. 원가족에서 독립 못하는 이유",4],[273,3,"표49. 1인 거주 기간",4],[274,3,"표50. 혼자 살게 된 이유(주된 응답)",4],[275,3,"표50. 혼자 살게 된 이유(복수 응답)",4],[276,3,"표51. 혼자 살면서 겪는 애로사항(주된 응답)",4],[277,3,"표51. 혼자 살면서 겪는 애로사항(복수 응답)",4],[278,3,"표52. 청년 1인가구 지원 정책",4],[279,3,"표53. 결혼관",4],[280,3,"표54. 결혼 적정연령",4],[281,3,"표55. 결혼에 대해 부정적인 이유",4],[282,3,"표56. 향후 결혼 계획",4],[283,3,"표57. 적정 자녀 수",4],[284,3,"표58. 자녀 유무 및 취학 여부",5],[285,3,"표59-1. 자녀 양육 관련 어려움 정도: 자녀 양육시간 부족",5],[286,3,"표59-2. 자녀 양육 관련 어려움 정도: 양육비, 교육비용 부담",5],[287,3,"표59-3. 자녀 양육 관련 어려움 정도: 신뢰 가능한 돌봄인력 부족",5],[288,3,"표59-4. 자녀 양육 관련 어려움 정도: 자녀 생활지도 어려움",5],[289,3,"표59-5. 자녀 양육 관련 어려움 정도: 양육 및 교육 관련 정보 부족",5],[290,3,"표60. 향후 출산 계획",5],[291,3,"표61. 출산 미계획/미결정 사유(주된 응답)",5],[292,3,"표61. 출산 미계획/미결정 사유(복수 응답)",5],[293,3,"표62. 출산 육아 대책(주된 응답)",5],[294,3,"표62. 출산 육아 대책(복수 응답)",5],[295,4,"표63. 초혼 신혼부부 수",5],[296,4,"표64. 다문화 혼인 신혼부부 수",5],[297,4,"표64. 다문화 혼인 신혼부부 수(계속)",5],[298,4,"표65. 초혼 신혼부부의 자녀 현황",5],[299,4,"표66. 초혼 신혼부부 특성별 자녀 현황",5],[300,4,"표67. 초혼 신혼부부의 첫째자녀 출산 소요기간별 현황",5],[301,4,"표68. 초혼 신혼부부의 첫째와 둘째자녀 사이의 출산 소요기간별 현황",5],[302,4,"표69. 초혼 신혼부부의 만5세 이하 자녀 보육형태",5],[303,4,"표70. 초혼 신혼부부의 경제활동 현황",6],[304,4,"표71. 초혼 신혼부부의 거처유형 현황",6],[305,4,"표72. 초혼 신혼부부의 주택소유 현황",6],[306,4,"표73. 주택소유 초혼 신혼부부의 주택자산 가액별 현황",6],[307,5,"표74. 고등교육기관 진학률",6],[308,5,"표75. 대학(교) 재학 경험 여부",6],[309,5,"표76. 대학(원)생 등록금 마련 방법",6],[310,5,"표77. 학자금대출 이용 여부",6],[311,5,"표78. 학자금대출금액",6],[312,5,"표79. 학자금대출상환 정책서비스 이용 경험 / 표80. 학자금대출상환 이용 정책서비스(복수 응답)",6],[313,5,"표81. 졸업유예 경험",6],[314,5,"표82. 졸업유예 사유",6],[315,5,"표83. 자격증 취득 어려움",6],[316,6,"표84. 주관적 건강상태",6],[317,6,"표85. 스트레스 정도",6],[318,6,"표86. 스트레스 원인(주된 응답)",6],[319,6,"표86. 스트레스 원인(복수 응답)",6],[320,6,"표87. 스트레스 해소방안(주된 응답)",6],[321,6,"표87. 스트레스 해소방안(복수 응답)",6],[322,6,"표88-1. 최근 3년간 어려움 경험 정도: 정신건강 증진",7],[323,6,"표88-2. 최근 3년간 어려움 경험 정도: 중증정신질환",7],[324,6,"표88-3. 최근 3년간 어려움 경험 정도: 중독",7],[325,6,"표88-4. 최근 3년간 어려움 경험 정도: 자살",7],[326,6,"표88-5. 최근 3년간 어려움 경험 정도: 트라우마",7],[327,6,"표89-1. 현재 어려움 지속 여부: 정신건강 증진",7],[328,6,"표89-2. 현재 어려움 지속 여부: 중증정신질환",7],[329,6,"표89-3. 현재 어려움 지속 여부: 중독",7],[330,6,"표89-4. 현재 어려움 지속 여부: 자살",7],[331,6,"표89-5. 현재 어려움 지속 여부: 트라우마",7],[332,6,"표90-1. 외부 지원 및 서비스의 필요성: 정신건강증진 분야",7],[333,6,"표90-2. 외부 지원 및 서비스의 필요성: 중증정신질환 분야",7],[334,6,"표90-3. 외부 지원 및 서비스의 필요성: 중독 분야",7],[335,6,"표90-4. 외부 지원 및 서비스의 필요성: 자살 분야",7],[336,6,"표90-5. 외부 지원 및 서비스의 필요성: 트라우마 분야",7],[337,6,"표91. 청년 건강정책 우선순위(주된 응답)",7],[338,6,"표91. 청년 건강정책 우선순위(복수 응답)",7],[339,6,"표92. 정신건강 및 심리상담 프로그램 이용여부",7],[340,6,"표93. 정신건강 및 심리상담 이용기관(방법)",7],[341,6,"표94. 정신건강 및 심리상담 이용의향",8],[342,6,"표95. 정신건강 상담 및 진료 이용 시 어려움",8],[343,6,"표96. 연도별 사망률 동향 / 표97. 주요 사망원인별 사망자 수",8],[344,7,"표98. 연도별 기초생활보장 수급자",8],[345,7,"표98. 연도별 기초생활보장 수급자(계속)",8],[346,7,"기초생활보장 수급자 (계속)",8],[347,7,"표99. 시도별 국민기초일반수급자",8],[348,7,"표100. 연도별 한부모가족 수급가구",8],[349,7,"표100. 연도별 한부모가족 수급가구(계속)",8],[350,7,"표101. 가족유형별 한부모가족 수급가구",8],[351,7,"표101. 가족유형별 한부모가족 수급가구(계속)",8],[352,7,"표102. 연도별 등록 장애인",8],[353,7,"표103. 장애유형별 등록 장애인",8],[354,7,"표103. 장애유형별 등록 장애인(계속)",8],[355,7,"표103. 장애유형별 등록 장애인(계속)",8],[356,7,"표104. 보호종료 아동수",8],[357,8,"표105. 주말이나 휴일의 여가활용(주된 응답)",8],[358,8,"표105. 주말이나 휴일의 여가활용(복수 응답)",8],[359,8,"표106. 여가활동을 함께하는 사람",8],[360,8,"표107. 문화·여가활동 주요 방문지역",8],[361,8,"표108. 주요 문화·여가 방문지역 방문 횟수(월평균)",9],[362,8,"표109. 문화·여가생활 만족도",9],[363,8,"표110. 문화·여가생활 불만족 사유",9],[364,8,"표111. 문화·여가활동 정책 우선순위(주된 응답)",9],[365,8,"표111. 문화·여가활동 정책 우선순위(복수 응답)",9],[366,9,"표112. 행복한 삶을 위한 중요 요건(주된 응답)",9],[367,9,"표112. 행복한 삶을 위한 중요 요건(복수 응답)",9],[368,9,"표113-1. 삶의 질 중요도: 일자리, 경제",9],[369,9,"표113-2. 삶의 질 중요도: 교육",9],[370,9,"표113-3. 삶의 질 중요도: 건강",9],[371,9,"표113-4. 삶의 질 중요도: 복지",9],[372,9,"표113-5. 삶의 질 중요도: 주거환경",9],[373,9,"표114-1. 분야별 만족도: 전반적인 생활",9],[374,9,"표114-2. 분야별 만족도: 일자리, 경제",9],[375,9,"표114-3. 분야별 만족도: 교육",9],[376,9,"표114-4. 분야별 만족도: 건강",9],[377,9,"표114-5. 분야별 만족도: 복지",10],[378,9,"표114-6. 분야별 만족도: 교통",10],[379,10,"표115. 커뮤니티 활동",10],[380,10,"표116. 활동하는 커뮤니티",10],[381,10,"표117. 커뮤니티 활동 시 어려움",10],[382,10,"표118-1. 대면 교류 정도: 비동거 가족",10],[383,10,"표118-2. 대면 교류 정도: 친인척",10],[384,10,"표118-3. 대면 교류 정도: 친구, 직장동료",10],[385,10,"표118-4. 대면 교류 정도: 각종 커뮤니티(동호회)로 알게 된 사람",10],[386,10,"표118-5. 대면 교류 정도: 온라인, SNS로 알게 된 사람",10],[387,10,"표119-1. 비대면 교류 정도: 비동거 가족",10],[388,10,"표119-2. 비대면 교류 정도: 친인척",10],[389,10,"표119-3. 비대면 교류 정도: 친구, 직장동료",10],[390,10,"표119-4. 비대면 교류 정도: 각종 커뮤니티(동호회)로 알게 된 사람",10],[391,10,"표119-5. 비대면 교류 정도: 온라인, SNS로 알게 된 사람",10],[392,10,"표120. 최근 1년 간 외부활동 중단 여부",10],[393,10,"표121. 외부활동 중단 기간",10],[394,10,"표122-1. 사회적 고립감: 나는 이야기할 사람이 부족하다고 느낀다",10],[395,10,"표122-2. 사회적 고립감: 나는 혼자라고 느낀다",11],[396,10,"표122-3. 사회적 고립감: 나는 외로움을 느낀다",11],[397,10,"표122-4. 사회적 고립감: 나는 다른 사람들로부터 고립되어 있다고 느낀다",11],[398,11,"표123. 청년의 경제활동현황",11],[399,11,"표124. 주된 소득원",11],[400,11,"표125. 소득(원) 만족도",11],[401,11,"표126. 주된 생활비(주된 응답)",11],[402,11,"표126. 주된 생활비(복수 응답)",11],[403,11,"표127. 부담되는 생활비(주된 응답)",11],[404,11,"표127. 부담되는 생활비(복수 응답)",11],[405,11,"표128. 생활비 지원받는 비율",11],[406,11,"표129. 소비생활 만족도",11],[407,11,"표130. 재테크 방법(주된 응답)",11],[408,11,"표130. 재테크 방법(복수 응답)",11],[409,12,"표131. 지난 1주간 경제활동 상태",11],[410,12,"표132. 산업",11],[411,12,"표132. 산업(계속)",11],[412,12,"표132. 산업(계속)",11],[413,12,"표133. 직업",12],[414,12,"표134. 종사상 지위",12],[415,12,"표134. 종사자 지위(계속)",12],[416,12,"표135. 직장의 재직(운영) 기간",12],[417,12,"표135. 직장의 재직(운영) 기간(계속)",12],[418,12,"표136. 일과 전공과의 관계",12],[419,12,"표136. 일과 전공과의 관계(계속)",12],[420,12,"표137-1. 직장(일)에 대한 만족도: 임금 또는 소득",12],[421,12,"표137-1. 직장(일)에 대한 만족도: 임금 또는 소득(계속)",12],[422,12,"표137-2. 직장(일)에 대한 만족도: 일자리 안정성",12],[423,12,"표137-2. 직장(일)에 대한 만족도: 일자리 안정성(계속)",12],[424,12,"표137-3. 직장(일)에 대한 만족도: 일의 내용",12],[425,12,"표137-3. 직장(일)에 대한 만족도: 일의 내용(계속)",12],[426,12,"표137-4. 직장(일)에 대한 만족도: 근로환경",12],[427,12,"표137-4. 직장(일)에 대한 만족도: 근로환경(계속)",12],[428,12,"표137-5. 직장(일)에 대한 만족도: 근로시간",12],[429,12,"표137-5. 직장(일)에 대한 만족도: 근로시간(계속)",12],[430,12,"표138. 향후 1년 내 이직 또는 전직 의사 여부",12],[431,12,"표138. 향후 1년 내 이직 또는 전직 의사 여부(계속)",12],[432,12,"표139. 이직·전직 희망 이유",12],[433,12,"표139. 이직·전직 희망 이유(계속)",12],[434,12,"표140. 퇴사 경험 여부",12],[435,12,"표140. 퇴사 경험 여부(계속)",13],[436,12,"표141. 주된 퇴사 사유",13],[437,12,"표141. 주된 퇴사 사유(계속)",13],[438,12,"표142. 퇴사 후 미취업 기간",13],[439,12,"표143. 미취업 기간 중 주요 활동",13],[440,12,"표144. 지난 1년간 구직활동 경험 여부",13],[441,12,"표145. 주요 구직방법",13],[442,12,"표146. 주요 구직경로",13],[443,12,"표147. 구직 시 어려움",13],[444,12,"표148. 구직활동을 하지 않은 이유",13],[445,12,"표149. 향후 중소기업 취업 의향 여부",13],[446,12,"표150. 향후 중소기업 취업 의향이 없는 이유",13],[447,13,"표151. 일자리 희망 여부",13],[448,13,"표152. 일자리 희망 이유",13],[449,13,"표153. 희망하는 일자리 유형",13],[450,13,"표154. 취업을 희망하는 직장(일) 유형",13],[451,13,"표155. 취업 일자리 선택 시 주요 고려 요소",13],[452,13,"표156. 취업 대신 창업을 하려는 주된 이유",13],[453,13,"표157. 취업 및 창업 희망 지역",13],[454,13,"표158. 제주도 외 취업 및 창업 희망 지역",14],[455,13,"표159. 제주도 외 지역에서 취업 및 창업 희망 이유",14],[456,13,"표160. 향후 희망 연평균 소득",14],[457,14,"표161. 제주 청년들이 겪는 어려움(주된 응답)",14],[458,14,"표161. 제주 청년들이 겪는 어려움(복수 응답)",14],[459,14,"표162-1. 제주 청년정책 인지도 및 참여율: 청년 정책 전달 체계 사업",14],[460,14,"표162-2. 제주 청년정책 인지도 및 참여율: 청년 도전 보장 정책",14],[461,14,"표162-3. 제주 청년정책 인지도 및 참여율: 청년 기회 보장 정책",14],[462,14,"표162-4. 제주 청년정책 인지도 및 참여율: 청년 자립 보장 정책",14],[463,14,"표162-5. 제주 청년정책 인지도 및 참여율: 청년 참여 보장 정책",14],[464,14,"표163. 제주 청년정책 인지 경로(복수 응답)",14],[465,14,"표164. 제주 청년정책의 인지도가 낮은 이유",14],[466,14,"표165. 제주 청년정책 우선순위(주된 응답)",14],[467,14,"표165. 제주 청년정책 우선순위(복수 응답)",14]]];
+const $=id=>document.getElementById(id);
+const metrics=[
+['전반적 생활 만족도',373,'만족', [65.3,61.8,59.4,58.4],[61.1,61.6],[60.9,61.5],[33.1,54.1,61.2]],
+['주거여건 만족도',249,'만족',[71.4,69.3,67.2,61.4],[68.7,62.3],[68.3,66.1],[57.2,58.1,67.3]],
+['3년 후 제주 거주 의향',252,'거주할 생각이 있다',[47.8,63.6,74.6,81.1],[67.6,65.0],[65.6,68.4],[69.7,69.0,67.0]],
+['일자리 부족 응답률',458,'제주 청년들이 겪는 어려움 · 복수응답',[67.6,67.8,60.8,66.2],[65.2,66.6],[66.9,64.1],[50.9,65.5]]];
+const labels=[['19~24세','25~29세','30~34세','35~39세'],['제주시','서귀포시'],['남성','여성'],['2019년','2022년','2025년']];
+let active=0;
+function draw(){
+ const m=metrics[active],i=$('group').selectedIndex,v=m[3+i];
+ [...$('figures').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===active)));
+ $('heading').textContent=m[0]+(i===3?'':' · 2025년');
+ $('chart').innerHTML=v.map((x,j)=>'<div class="measure"><span>'+labels[i].slice(-v.length)[j]+'</span><div class="track"><i style="width:'+x+'%"></i></div><b>'+x.toFixed(1)+'%</b></div>').join('');
+ $('source').textContent='청년사회경제실태조사 · '+m[1]+'쪽 · '+m[2];
+ $('notice').textContent=i===3?'2025년 조사 시기가 7월에서 9월로 변경됐습니다.'+(active===0?' 2025년부터 ‘잘 모르겠음’ 보기가 제외됐습니다.':''):'';
+}
+metrics.forEach((m,i)=>{const b=document.createElement('button'),v=m[6],d=+(v.at(-1)-v.at(-2)).toFixed(1);
+ b.innerHTML='<span>'+m[0]+'</span><strong>'+v.at(-1).toFixed(1)+'%</strong><small>2022년 대비 '+(d>0?'+':'')+d.toFixed(1)+'%p'+(i===3?' · 복수응답':'')+'</small>';b.onclick=()=>{active=i;draw()};$('figures').append(b)});
+$('group').onchange=draw;draw();
+
+let matches=pages,current=252,seq=0;
+const cache=new Map();
+const norm=s=>s.replace(/\s/g,'').toLowerCase();
+['전체 부문',...cats].forEach((name,i)=>$('category').add(new Option(name,i-1)));
+function filter(){
+ const q=norm($('search').value),c=+$('category').value;
+ matches=pages.filter(([n,k,t])=>(c<0||k===c)&&norm(n+'쪽 '+t+' '+cats[k]).includes(q));
+ $('count').textContent='검색 결과 '+matches.length+'쪽 / 전체 '+pages.length+'쪽 · 보고서 인쇄 쪽수 기준';
+ $('viewer').hidden=!matches.length;
+ $('list').replaceChildren();
+ if(!matches.length){++seq;$('count').textContent='일치하는 통계표가 없습니다. 검색어 또는 부문을 변경하세요.';return}
+ for(const [n,k,t] of matches){
+   const b=document.createElement('button');b.textContent=n+'쪽 · '+t;b.onclick=()=>{show(n);if(innerWidth<=850)$('viewer').scrollIntoView()};$('list').append(b);
+ }
+ show(matches.some(x=>x[0]===current)?current:matches[0][0]);
+}
+async function show(n){
+ const ix=matches.findIndex(x=>x[0]===n);if(ix<0)return;
+ const [,c,title,id]=matches[ix],req=++seq;current=n;
+ $('prev').disabled=ix===0;$('next').disabled=ix===matches.length-1;
+ $('title').textContent=cats[c]+' · '+title+' ('+n+'쪽)';
+ const list=$('list'),selected=list.children[ix];
+ list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+ selected.setAttribute('aria-current','true');
+ const pos=selected.getBoundingClientRect().top-list.getBoundingClientRect().top;
+ if(pos<0||pos+selected.offsetHeight>list.clientHeight)list.scrollTop+=pos-36;
+ const sheet=$('sheet');sheet.textContent='통계표 불러오는 중…';$('print').disabled=true;
+ try{
+   if(!cache.has(id))cache.set(id,fetch('youth/t'+id+'.json').then(r=>{if(!r.ok)throw Error();return r.json()}));
+   const bytes=Uint8Array.from(atob((await cache.get(id))[n]),x=>x.charCodeAt(0));
+   const [texts,lines]=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+   if(req!==seq)return;
+   const el=(tag,attrs)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [key,v] of Object.entries(attrs))e.setAttribute(key,v);return e};
+   const svg=el('svg',{viewBox:'0 0 538 737','aria-label':$('title').textContent});
+   svg.append(el('path',{d:lines.map(([x,y,u,v])=>'M'+x+' '+y+'L'+u+' '+v).join(' '),stroke:'#b7c6db','stroke-width':0.48,fill:'none'}));
+   for(const [x,y,size,w,value] of texts){
+     const t=el('text',{x,y,'font-size':size,textLength:w,lengthAdjust:'spacingAndGlyphs',fill:y<85?'#164895':'#172538'});
+     t.textContent=value;svg.append(t);
+   }
+   sheet.replaceChildren(svg);sheet.scrollLeft=0;$('print').disabled=false;
+ }catch(e){cache.delete(id);if(req===seq)sheet.textContent='표를 불러오지 못했습니다. 최신 브라우저에서 표 제목을 다시 눌러주세요.'}
+}
+$('prev').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)-1]?.[0]);
+$('next').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)+1]?.[0]);
+$('category').onchange=()=>{current=0;filter()};$('search').oninput=()=>{current=0;filter()};
+$('go').onclick=()=>{$('search').value='';$('category').value=-1;current=metrics[active][1];filter();$(innerWidth<=850?'viewer':'library').scrollIntoView()};
+$('zoom').onclick=()=>{$('zoom').textContent=$('sheet').classList.toggle('large')?'축소':'확대'};
+$('print').onclick=()=>window.print();filter();
+</script></body></html>
