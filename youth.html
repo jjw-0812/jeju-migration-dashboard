@@ -29,7 +29,7 @@ h2{margin:0;font-size:20px}
 .high{color:#903600;background:#ffe0ae}.low{color:#1046a0;background:#d1e7ff}
 .measure.high i{background:#cf5909}.measure.low i{background:#195ec7}
 .measure.high,.measure.low{padding:4px 0;outline:4px solid transparent}
-#summary{font-size:14px;line-height:1.7;margin:-6px 0 14px}
+.method{display:block;font-size:12px;color:#764210;line-height:1.5;word-break:keep-all}.method b{display:block;width:fit-content;border-radius:5px;padding:2px 6px;background:#fff0cf;margin:3px 0}#summary{font-size:14px;line-height:1.7;margin:-6px 0 14px}
 #jump{font-size:13px;padding:5px 9px}
 #sheet .flag{pointer-events:none}
 @media print{.insight .row{display:none}.insight{padding:0;margin:0;font-size:10px}}
@@ -42,7 +42,7 @@ h2{margin:0;font-size:20px}
 <header><div class="eyebrow">JEJU · YOUTH STATISTICS</div><h1>2025 제주 청년통계</h1>
 <p>19~39세 · 14개 부문 · 161개 지표 <a href="#library">상세 통계표 바로가기 ↓</a></p></header>
 <div id="figures" role="group" aria-label="2025년 주요 조사 지표"></div>
-<section class="panel" id="overview"><div class="row"><h2 id="heading"></h2><label>비교 기준<select id="group"><option>연령별</option><option>지역별</option><option>성별</option><option>연도별</option></select></label></div>
+<section class="panel" id="overview"><div class="row"><h2 id="heading"></h2><div class="row"><label>비교 기준<select id="group"><option>연령별</option><option>지역별</option><option>성별</option><option>연도별</option></select></label><label>강조 기준 <select id="chartLimit" aria-label="차트와 표의 최소 강조 격차"><option value="10">10%p 이상</option><option value="5">5%p 이상</option><option value="20">20%p 이상</option><option value="0">강조 끄기</option></select></label></div></div>
 <div id="chart" aria-live="polite"></div><div id="summary" aria-live="polite"></div><div class="row"><span class="hint" id="source"></span><button id="go">해당 통계표 보기 ↓</button></div>
 <p class="hint" id="notice"></p></section>
 <section class="panel" id="library"><div class="row"><h2>상세 통계표</h2><div class="row"><select aria-label="부문" id="category"></select><input type="search" id="search" aria-label="통계표 검색" placeholder="표 제목, 표 번호, 쪽수 검색"></div></div>
@@ -69,19 +69,21 @@ const metrics=[
 ['일자리 부족 응답률',458,'제주 청년들이 겪는 어려움 · 복수응답',[67.6,67.8,60.8,66.2],[65.2,66.6],[66.9,64.1],[50.9,65.5]]];
 const labels=[['19~24세','25~29세','30~34세','35~39세'],['제주시','서귀포시'],['남성','여성'],['2019년','2022년','2025년']];
 let active=0;
+const threshold=()=>Number($('limit').value||10);
 function draw(){
  const m=metrics[active],i=$('group').selectedIndex,v=m[3+i];
  [...$('figures').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===active)));
  $('heading').textContent=m[0]+(i===3?'':' · 2025년');
  const hi=Math.max(...v),lo=Math.min(...v),names=labels[i].slice(-v.length);
+ const gap=+(hi-lo).toFixed(1),limit=threshold(),marked=limit>0&&gap>=limit;
  const describe=x=>names.filter((_,k)=>v[k]===x).join('·')+' '+x.toFixed(1)+'%';
- $('summary').innerHTML=hi===lo?'모든 값이 같습니다.':'<span class="high">▲ '+describe(hi)+'</span> <span class="low">▼ '+describe(lo)+'</span> &nbsp;최대 격차 <b>'+ (hi-lo).toFixed(1)+'%p</b>';
- $('chart').innerHTML=v.map((x,j)=>'<div class="measure '+(hi===lo?'':x===hi?'high':x===lo?'low':'')+'"><span>'+labels[i].slice(-v.length)[j]+'</span><div class="track"><i style="width:'+x+'%"></i></div><b>'+x.toFixed(1)+'%</b></div>').join('');
+ $('summary').innerHTML=hi===lo?'모든 값이 같습니다.':!marked?'최대 격차 '+gap.toFixed(1)+'%p · '+(limit?'강조 기준 '+limit+'%p 미만':'강조 꺼짐'):'<span class="high">▲ '+describe(hi)+'</span> <span class="low">▼ '+describe(lo)+'</span> &nbsp;최대 격차 <b>'+ (hi-lo).toFixed(1)+'%p</b>';
+ $('chart').innerHTML=v.map((x,j)=>'<div class="measure '+(!marked?'':x===hi?'high':x===lo?'low':'')+'"><span>'+labels[i].slice(-v.length)[j]+'</span><div class="track"><i style="width:'+x+'%"></i></div><b>'+x.toFixed(1)+'%</b></div>').join('');
  $('source').textContent='청년사회경제실태조사 · '+m[1]+'쪽 · '+m[2];
  $('notice').textContent=i===3?'2025년 조사 시기가 7월에서 9월로 변경됐습니다.'+(active===0?' 2025년부터 ‘잘 모르겠음’ 보기가 제외됐습니다.':''):'';
 }
 metrics.forEach((m,i)=>{const b=document.createElement('button'),v=m[6],d=+(v.at(-1)-v.at(-2)).toFixed(1);
- b.innerHTML='<span>'+m[0]+'</span><strong>'+v.at(-1).toFixed(1)+'%</strong><small>2022년 대비 '+(d>0?'+':'')+d.toFixed(1)+'%p'+(i===3?' · 복수응답':'')+'</small>';b.onclick=()=>{active=i;draw()};$('figures').append(b)});
+ b.innerHTML='<span>'+m[0]+'</span><strong>'+v.at(-1).toFixed(1)+'%</strong><small>2022년 대비 '+(d>0?'+':'')+d.toFixed(1)+'%p'+(i===3?' · 복수응답':'')+'</small><span class="method"><b>'+(i===0?'조사 방식 변경':'조사 시기 변경')+'</b>조사 시기 7월 → 9월'+(i===0?'<br>‘잘 모르겠음’ 보기 제외':'')+'</span>';b.onclick=()=>{active=i;draw()};$('figures').append(b)});
 $('group').onchange=draw;draw();
 
 let matches=pages,current=252,seq=0;
@@ -89,8 +91,17 @@ const cache=new Map();
 const norm=s=>s.replace(/\s/g,'').toLowerCase();
 ['전체 부문',...cats].forEach((name,i)=>$('category').add(new Option(name,i-1)));
 function filter(){
- const q=norm($('search').value),c=+$('category').value;
- matches=pages.filter(([n,k,t])=>(c<0||k===c)&&norm(n+'쪽 '+t+' '+cats[k]).includes(q));
+ const terms=$('search').value.toLowerCase().trim().split(/\s+/).filter(Boolean),c=+$('category').value;
+ matches=pages.filter(([n,k,t])=>{
+   if(c>=0&&k!==c)return false;
+   const title=norm(n+'쪽 '+t+' '+cats[k]+' '+(metrics.find(m=>m[1]===n)?.[0]||''));
+   return terms.every(word=>title.includes(word));
+ });
+ if(terms.length>1){
+   const phrase=terms.join('');
+   const rank=([n,,t])=>metrics.some(m=>m[1]===n&&norm(m[0]).includes(phrase))?2:Number(norm(t).includes(phrase));
+   matches.sort((a,b)=>rank(b)-rank(a));
+ }
  $('count').textContent='검색 결과 '+matches.length+'쪽 / 전체 '+pages.length+'쪽 · 보고서 인쇄 쪽수 기준';
  $('viewer').hidden=!matches.length;
  $('list').replaceChildren();
@@ -105,7 +116,7 @@ async function unpack(base64){
  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 function highlight(cells,box,values,el){
- const mode=$('compare').selectedIndex,limit=Number($('limit').value||10);
+ const mode=$('compare').selectedIndex,limit=threshold();
  const result=$('result'),jump=$('jump');
  if(!limit){result.textContent='표 강조가 꺼져 있습니다.';return}
  const units=cells.filter(t=>t[4].includes('단위'));
@@ -229,8 +240,15 @@ async function show(n){
 }
 $('prev').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)-1]?.[0]);
 $('next').onclick=()=>show(matches[matches.findIndex(x=>x[0]===current)+1]?.[0]);
-$('category').onchange=()=>{current=0;filter()};$('search').oninput=()=>{current=0;filter()};
-$('compare').onchange=$('limit').onchange=()=>show(current);
+$('category').onchange=()=>{current=0;filter()};$('search').oninput=()=>{current=0;filter();$('list').scrollTop=0};
+$('compare').onchange=()=>show(current);
+for(const selector of [$('chartLimit'),$('limit')]){
+ selector.onchange=()=>{
+   $('chartLimit').value=$('limit').value=selector.value;
+   draw();
+   return show(current);
+ };
+}
 $('go').onclick=()=>{$('compare').selectedIndex=$('group').selectedIndex;$('search').value='';$('category').value=-1;current=metrics[active][1];filter();$(innerWidth<=850?'viewer':'library').scrollIntoView()};
 $('zoom').onclick=()=>{$('zoom').textContent=$('sheet').classList.toggle('large')?'축소':'확대'};
 $('print').onclick=()=>window.print();filter();
