@@ -1,4 +1,4 @@
-const BUILD_VERSION = 'jeju-youth-bands-20261222-v8';
+const BUILD_VERSION = 'jeju-youth-bands-20261230-v9';
 const API = 'https://apis.data.go.kr/1741000/ppltnDataStus/selectPpltnDataStus';
 const JEJU = '5000000000';
 const REGIONS = [
@@ -51,26 +51,40 @@ function monthly_(month) {
   }
   const cache = CacheService.getScriptCache();
   const cacheId = BUILD_VERSION + '-' + month;
-  const saved = cache.get(cacheId);
-  if (saved) return JSON.parse(saved);
+  // A partial month is a checkpoint. Never serve a cached upstream error as final.
+  function readCache() {
+    const raw = cache.get(cacheId);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    return data.rows.length === regions.length &&
+      data.rows.every((row,i)=>row.code === regions[i][0]) ? data : null;
+  }
+  const finished = data => data && data.rows.every(row =>
+    row.inbound.state === 'ok' && row.outbound.state === 'ok');
+  const saved = readCache();
+  if (finished(saved)) return saved;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(1500)) throw new Error('다른 조회를 처리 중입니다. 잠시 후 다시 시도하세요.');
   try {
-    const cached = cache.get(cacheId);
-    if (cached) return JSON.parse(cached);
-    const requests = regions.flatMap(([prefix]) => {
-      const other = prefix + '00000000';
-      return [request_(JEJU, other, month, key), request_(other, JEJU, month, key)];
-    });
+    const cached = readCache() || saved;
+    if (finished(cached)) return cached;
+    const rows = cached ? cached.rows : regions.map(([code,name])=>({code,name}));
+    const tasks = [];
+    for (const row of rows) {
+      const other = row.code + '00000000';
+      for (const [field,to,from] of [['inbound',JEJU,other],['outbound',other,JEJU]]) {
+        if (row[field] && row[field].state === 'ok') continue;
+        tasks.push({row,field,request:request_(to,from,month,key)});
+      }
+    }
     let responses;
     try {
-      responses = UrlFetchApp.fetchAll(requests);
+      responses = UrlFetchApp.fetchAll(tasks.map(task=>task.request));
     } catch (_) {
+      if (cached) return cached;
       throw new Error('공공데이터 API에 연결할 수 없습니다.');
     }
-    const rows = regions.map(([code, name], i) => ({
-      code, name, inbound:parse_(responses[i*2]), outbound:parse_(responses[i*2+1])
-    }));
+    tasks.forEach(({row,field},i)=>{ row[field]=parse_(responses[i]); });
     const data = {ok:true,version:BUILD_VERSION,month,rows,asOf:new Date().toISOString()};
     const results = rows.flatMap(r => [r.inbound,r.outbound]);
     const complete = results.every(r => r.state === 'ok');
