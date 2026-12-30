@@ -157,7 +157,7 @@ function call(params, signal) {
 }
 async function fetchMonth(month,signal) {
   const saved=monthCache.get(month);
-  if(saved && Date.now()-saved.time<300000)return saved.data;
+  if(saved && Date.now()-saved.time<1800000)return saved.data;
   const data=await call({month},signal);
   if(data.month!==month || !Array.isArray(data.rows) || !data.rows.length)throw Error('조회 월 또는 데이터 형식이 올바르지 않습니다.');
   if(data.rows.every(r=>r.inbound?.state==='ok' && r.outbound?.state==='ok'))monthCache.set(month,{time:Date.now(),data});
@@ -196,13 +196,40 @@ $('query').onsubmit=async e=>{
       jobs.get(month).push({period,index});
     }));
     const populationRequest=loadPopulation(signal);
+    // Keep requests sequential because the Apps Script uses a shared lock.
+    const retry=[];
+    async function fill(month,targets,secondPass) {
+      let slot;
+      try {
+        const data=await fetchMonth(month,signal);
+        slot={data};
+        const transient=data.rows.some(r=>[r.inbound,r.outbound].some(item=>
+          item?.state==='error' && /HTTP (408|5[0-9]{2})/.test(item.reason)));
+        if(!secondPass && transient)retry.push([month,targets]);
+      } catch(err) {
+        if(err.name==='AbortError')throw err;
+        if(!secondPass && /다른 조회|연결할 수 없|연결하지 못|시간이 초과|일시적|잠시 후/.test(err.message))
+          retry.push([month,targets]);
+        slot={error:err.message};
+      }
+      const prior=targets[0].period.slots[targets[0].index];
+      if(prior?.data && !slot.data)return;
+      targets.forEach(({period,index})=>period.slots[index]=slot);
+    }
     let completed=0;
     for(const [month,targets] of jobs) {
       $('status').textContent=`기간 조회 ${completed}/${jobs.size} · ${monthLabel(month)} 조회 중…`;
-      let slot;
-      try {slot={data:await fetchMonth(month,signal)};}
-      catch(err){if(err.name==='AbortError')throw err;slot={error:err.message};}
-      targets.forEach(({period,index})=>period.slots[index]=slot);completed++;
+      await fill(month,targets,false);
+      completed++;
+    }
+    if(retry.length && !signal.aborted) {
+      $('status').textContent=`일시 오류 ${retry.length}개월 재조회 준비 중…`;
+      await new Promise(resolve=>setTimeout(resolve,1600));
+      for(const [i,[month,targets]] of retry.entries()){
+        if(signal.aborted)break;
+        $('status').textContent=`재조회 ${i+1}/${retry.length} · ${monthLabel(month)}`;
+        await fill(month,targets,true);
+      }
     }
     if(signal.aborted)throw new DOMException('조회 중단','AbortError');
     const population=await populationRequest;
@@ -433,12 +460,27 @@ function render() {
     const tr=appendRow($('rows'),[row.name,display(row.a),display(row.b),signed(row.net),status]);
     if(Number.isSafeInteger(row.net) && row.net!==0){const cell=tr.children[3];cell.className=row.net>0?'pos':'neg';const bar=document.createElement('span');bar.className='bar';bar.style.width=(Math.abs(row.net)/max*52)+'px';bar.setAttribute('aria-hidden','true');cell.append(bar);}
   });
-  $('status').textContent=result.demo?'예시 데이터입니다. 실제 통계와 구분해 주세요.':periodView.a===null || periodView.b===null
-    ?'일부 자료를 확인할 수 없어 해당 합계와 순이동을 비웠습니다.':'선택 기간 조회 완료';
+  const gaps=new Map();
+  for(const p of result.periods){
+    const view=p.offset===0?periodView:M.periodReport(p.slots,p.months.length,age,sex);
+    view.months.forEach((m,i)=>{
+      if(m.a!==null && m.b!==null)return;
+      const direction=m.a===null && m.b===null?'전입·전출':m.a===null?'전입':'전출';
+      const row=m.rows.find(r=>r.a===null || r.b===null);
+      const reason=m.error || (row && row.name+' '+(row.a===null?row.ins:row.outs)) || '자료 없음';
+      gaps.set(p.months[i],monthLabel(p.months[i])+' '+direction+' ('+reason+')');
+    });
+  }
+  $('status').textContent=result.demo?'예시 데이터입니다. 실제 통계와 구분해 주세요.':
+    gaps.size?'누계 미산출 · '+[...gaps.values()].join(' / '):
+    comparing?result.periods.length+'개년 비교 완료 · 각 '+result.limit+'개월 확인':'선택 기간 조회 완료';
   if(age==='youth1939' && !result.demo && !result.current.some(slot=>slot?.data?.rows.some(row=>Array.isArray(row.inbound?.youth1939) || Array.isArray(row.outbound?.youth1939)))) {
     $('status').textContent='청년(19세~39세) 조회를 위해 데이터 연결 업데이트가 필요합니다.';
   }
   if(age.includes('-') && legacyBands(result.current)) $('status').textContent='세부 연령 조회를 위해 데이터 서버 업데이트가 필요합니다.';
+  if(!result.demo && result.periods.some(p=>p.slots.some(slot=>!slot.unavailable &&
+    (slot.error || slot.data?.rows.some(r=>r.inbound?.state!=='ok'||r.outbound?.state!=='ok')))))
+    $('status').textContent+=' · 잠시 후 조회하기를 다시 누르면 정상 응답은 30분간 재사용합니다.';
   $('csv').disabled=!!controller || !!result.demo;
 }
 $('csv').onclick=()=>{
